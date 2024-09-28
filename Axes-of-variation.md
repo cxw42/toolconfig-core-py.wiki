@@ -4,14 +4,14 @@
 
 |Name||Num projects|Num devs|Num tools|Num organizations| |How often style changes|
 |---|---|---|---|---|---|---|---|
-|EditorConfig||1|N|N|N/A|
+|Project-centric (EC)||1|N|N|N/A|
 |Personal||N|1|1..N|?|
 |Tool-centric||N|N|1|?|
 |Organizational||N|N|?|1|
 
 # Specifics
 
-## .editorconfig
+## Project-centric (what EditorConfig is today)
 
 > EditorConfig helps maintain consistent coding styles for multiple developers working on the same project across various editors and IDEs.
 > -- <https://spec.editorconfig.org/#introduction-informative>
