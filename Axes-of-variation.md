@@ -3,7 +3,7 @@
 "1" under "Num" means that this is the primary place settings are defined.
 
 |Name|Num projects|Num devs|Num tools|Num organizations|
-|---|---|---|---|
+|---|---|---|---|---|
 |EditorConfig|1|N|N|N/A|
 |Personal|N|1|1..N|?|
 |Organizational|N|N|?|1|
