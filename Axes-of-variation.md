@@ -6,6 +6,7 @@
 |---|---|---|---|---|---|---|---|
 |EditorConfig||1|N|N|N/A|
 |Personal||N|1|1..N|?|
+|Tool-centric|N|N|1|?|
 |Organizational||N|N|?|1|
 
 # Specifics
@@ -19,6 +20,10 @@
 
 > I have different project configurations ... as editorconfig is related to codestyle like eslint it would be great to reuse configs in every project.
 > -- https://github.com/editorconfig/editorconfig/issues/236
+
+## "Tool-centric"
+
+The current approach for most tools --- each tool has its own configuration-file format.
 
 ## "Organizational"
 
