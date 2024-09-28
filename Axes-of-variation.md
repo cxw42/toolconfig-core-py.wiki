@@ -29,3 +29,10 @@
 
 > We have many separate repositories in multiple separate VCS solutions and really don't want to have to copy/paste the same file to some 50+ repositories every time we make a change to it. 
 > -- https://github.com/editorconfig/editorconfig/issues/236#issuecomment-2008253058
+
+# Ways of combining/overriding
+
+- Order within file (first wins or last wins)
+- Level specified in files (e.g., [`global_level`](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/configuration-files#precedence))
+- `conf.d/` style --- numbers expressly define priorities of files
+- priority+lexicographically ([libUCL, slide 12](https://papers.freebsd.org/2015/bsdcan/allanjude-UCL.files/allanjude-UCL-slides.pdf))
