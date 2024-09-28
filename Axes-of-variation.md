@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 |EditorConfig||1|N|N|N/A|
 |Personal||N|1|1..N|?|
-|Tool-centric|N|N|1|?|
+|Tool-centric||N|N|1|?|
 |Organizational||N|N|?|1|
 
 # Specifics
