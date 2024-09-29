@@ -1,6 +1,6 @@
 # Overview
 
-This is a **discussion draft** of a possible future for the EditorConfig project.  It is **not** official in any way.
+This is a **discussion draft** of a possible feature the EditorConfig project could choose to standardize.  It is **not** official in any way.
 
 > In this file, block quotes indicate informational material or open questions.
 
