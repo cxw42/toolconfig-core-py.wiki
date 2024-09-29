@@ -66,13 +66,15 @@ Rationale:
 - Projects that only need `.editorconfig` settings can continue using `.editorconfig` unchanged.
 - This permits a gradual transition from editorconfig to toolconfig files.
 
-#### Finding the project root
+### Finding the project root
 
 The project root is the deepest directory above the file of interest in which:
 * There is a `.toolconfig.toml` with `root=true`, or
 * There is no `.toolconfig.toml`, there is a `.editorconfig`, and the `.editorconfig` has `root=true`.
 
 This means that if there is any `.toolconfig.toml` file in a directory, a `root` setting in a `.editorconfig` file in that directory will be ignored.
+
+> Question: Would semantic features be more useful than discrete versions?
 
 ## Details: Toolconfig files shall be valid TOML
 
@@ -92,7 +94,7 @@ To leave room for growth, a core shall process a `.toolconfig.toml` file using t
 
 Cores shall reject `.toolconfig.toml` files having `version` values those cores do not recognize.
 
-#### Versioning details
+### Versioning details
 - Toolconfig version numbers shall be sequential integers starting from `1`.
 - A core that supports version _x_ will reject a file with a `toolconfig_version` > _x_.
 - The toolconfig version will _not_ be updated when new keys are added or the allowable values of those keys are changed.
@@ -125,7 +127,7 @@ A key may be of the form `'${type}::${value}'` (split at the first `::`).  The d
 
 To specify a glob that includes a `::`, use `glob::` expressly, e.g., `['glob::*::txt']` to match all `*::txt` files.
 
-## An additional option: Project-wide settings
+## Details: Project-wide settings
 
 `pyproject.toml` files permit storing project-wide settings.  However, they do not have a unified way of representing per-file settings.  Toolconfig could additionally permit storing per-project settings.  This would theoretically permit using toolconfig as the sole config file type in a project.  One way this could work is:
 
@@ -141,7 +143,7 @@ profile = "black"
 
 TBD: whether/how to standardize keys in the project-wide namespace.  Same rules as for other keys?
 
-## Details: error reporting
+## Error reporting
 A core can return, **edit** at the top level, a key called `errors` that has as its value a list of strings to be reported to the user.  Those strings must be presented to the user.  Each string should (but is not absolutely required to) reference a specific toolconfig file/line so the user knows what needs to be fixed.
 
 Open question: would cores still report the properties they could even in the presence of an error, or would returning `errors` be mutually exclusive with returning values?  I am inclined towards the latter for simplicity, but there may be valid reasons to choose the former.
@@ -167,16 +169,17 @@ Note: "personal fallback files" are not currently specified in this draft :) but
 * For personal keys, the personal fallback wins.  Keys from the personal fallback file are added after the toolconfig files are checked, and override any values from those files.
 
 That way you can still have consistency on disk of things like line ending, but people can pick their own editor themes and the like.
+
 # Some pros and cons
 
-#### Pro
+## Pro
 - Permits multiline keys, custom keys, … in a regular form
 - No need for a custom parser
 - Uses semantics users already understand
 - Backward compatible — plugins don’t need to change (except if key names change)
 - The “path to standardization” makes it easier to tell which properties are actually being used by OSS projects.
 
-#### Con
+## Con
 - Higher core complexity
 - Quotation marks required around globs in Toolconfig files
 - Chance of confusion about what file to use
