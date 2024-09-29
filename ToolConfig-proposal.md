@@ -221,4 +221,19 @@ profile = "black"
 - Quotation marks required around globs in Toolconfig files
 - Chance of confusion about what file to use
 
+# Examples
+
+## .editorconfig straight port
+
+* Rename each `.editorconfig` file to `.toolconfig.toml`.
+* Wrap each glob and each string value in `''`.
+
+## EditorConfig/ToolConfig coexistence
+
+This is probably the most likely, at least at first.
+
+* Do the "straight port" only on the root `.editorconfig` file to create a root `.toolconfig.toml` file.
+* Add a `project::` table with your whole-project settings.
+* Add top-level keys for imports or other changes to file discovery.
+
 <!-- vim: set ft=markdown: -->
