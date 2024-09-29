@@ -2,6 +2,8 @@
 
 This is a **discussion draft** of a possible future for the EditorConfig project.  It is **not** official in any way.
 
+> In this file, block quotes indicate informational material or open questions.
+
 [Obligatory XKCD](https://xkcd.com/927/)
 
 ## Problems to be solved
@@ -13,6 +15,7 @@ This is a **discussion draft** of a possible future for the EditorConfig project
 
 - MS `.globalconfig` https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/configuration-files#global-analyzerconfig
 - Tool-specific config files (see, e.g., https://github.com/DavidAnson/markdownlint/issues/1114)
+- `pyproject.toml` files, which permit storing project-wide settings.  However, they do not have a unified way of representing per-file settings.  
 - [BSD UCL](https://github.com/vstakhov/libucl)
 
 # Proposed solution
@@ -20,6 +23,7 @@ This is a **discussion draft** of a possible future for the EditorConfig project
 A new `.toolconfig.toml` file, standardized by the EditorConfig organization, that can be used instead of `.editorconfig` for use cases beyond the scope of `.editorconfig` files.
 
 ## Summary
+
 - Cores shall recognize `.toolconfig.toml` (“toolconfig”) files in preference to `.editorconfig` files.
 - Toolconfig files shall be valid [TOML 1.0.0](https://toml.io/en/v1.0.0).
 - Toolconfig files shall initially use the same `root=true`, section-name, and lookup semantics as EditorConfig files.
@@ -29,6 +33,7 @@ A new `.toolconfig.toml` file, standardized by the EditorConfig organization, th
     - Those in reverse-DNS format with at least three components.
 
 ## Example toolconfig file
+
 ```toml
 root = true
 version = 2
@@ -51,7 +56,23 @@ valid = property value
 '''
 ```
 
-## Cores shall use toolconfig files in preference to editorconfig files
+## Core/plugin model
+
+Cores and plugins have the same roles as in EditorConfig ([ref.](https://spec.editorconfig.org/#terminology)).
+A core takes filename(s) and returns a TOML file with any or all of:
+- Processing information
+- Non-file-specific settings
+- File-specific settings
+
+### Error reporting
+
+A core can return, at the top level, a key called `errors` that has as its value a list of strings to be reported to the user.  Those strings must be presented to the user.  Each string should (but is not absolutely required to) reference a specific toolconfig file/line so the user knows what needs to be fixed.
+
+> Question: would cores still report the properties they could even in the presence of an error, or would returning `errors` be mutually exclusive with returning values?  I am inclined towards the latter for simplicity, but there may be valid reasons to choose the former.
+
+## File handling
+
+### Cores shall use toolconfig files in preference to editorconfig files
 
 "Config files" are `.editorconfig` and `.toolconfig.toml`.  
 
@@ -61,10 +82,10 @@ While looking for config files, cores shall:
 * use the `.toolconfig.toml` file in a directory if present; otherwise 
 * use  the `.editorconfig` file in that directory if present.
 
-Rationale: 
-- Since only one of `.editorconfig` and `.toolconfig.toml` will be processed in a directory, you don’t have to look at two files in a directory to see what will be used.
-- Projects that only need `.editorconfig` settings can continue using `.editorconfig` unchanged.
-- This permits a gradual transition from editorconfig to toolconfig files.
+> Rationale: 
+> - Since only one of `.editorconfig` and `.toolconfig.toml` will be processed in a directory, you don’t have to look at two files in a directory to see what will be used.
+> - Projects that only need `.editorconfig` settings can continue using `.editorconfig` unchanged.
+> - This permits a gradual transition from editorconfig to toolconfig files.
 
 ### Finding the project root
 
@@ -76,7 +97,7 @@ This means that if there is any `.toolconfig.toml` file in a directory, a `root`
 
 > Question: Would semantic features be more useful than discrete versions?
 
-## Toolconfig files shall be valid TOML
+### Toolconfig files shall be valid TOML
 
 Rationale:
 - TOML is by design the closest major format to our current INI-like format.
@@ -84,7 +105,7 @@ Rationale:
 - The TOML [literal string](https://toml.io/en/v1.0.0#string) type can store, without escaping, all our current globs.
 - TOML supports values having multiline strings (requested in #481), typed data, and structured data.
 
-## Toolconfig files shall start with EditorConfig semantics, and shall support format versioning
+### Toolconfig files shall start with EditorConfig semantics, and shall support format versioning
 
 EditorConfig semantics are well understood.  They aren’t broken, so let’s not fix them!  The first version of the toolconfig spec will use the EditorConfig semantics for file lookup, globs, and `root`.
 
@@ -94,7 +115,8 @@ A `toolconfig_version` is only valid when given alongside `root=true`.  When pro
 
 Cores shall reject `.toolconfig.toml` files having `version` values those cores do not recognize.
 
-### Versioning details
+#### Versioning details
+
 - Toolconfig version numbers shall be sequential integers starting from `1`.
 - A core that supports version _x_ will reject a file with a `toolconfig_version` > _x_.
 - The toolconfig version will _not_ be updated when new keys are added or the allowable values of those keys are changed.
@@ -103,7 +125,9 @@ Cores shall reject `.toolconfig.toml` files having `version` values those cores 
 
 In this way, a `toolconfig_version` is analogous to a `MAJOR` version in [semver 2.0.0](https://semver.org/).
 
-## Cores shall ignore keys except those meeting the criteria
+## Keys
+
+### Cores shall ignore keys except those meeting the criteria
 
 This is a major change from EditorConfig files.  Cores shall accept keys that:
 - are defined in the specification (bare keys); or
@@ -111,25 +135,45 @@ This is a major change from EditorConfig files.  Cores shall accept keys that:
 
 and no others.
 
-Rationale:
-- Restricting bare keys to those in the specification means the standard set of keys will not grow to include keys that we effectively have to support in all plugins because they are widely used (“Hyrum’s Law”).  [XKCD](https://xkcd.com/1172/)
-- Permitting reverse-DNS keys means that users can name their own keys using their own domain names and not collide with other users' keys.
-- Requiring three components in reverse-DNS keys increases the odds that people will use real domain names and thereby reduces the chance of collision.
-- Using reverse DNS (rather than forward) puts the most relevant information is just before the `=`, making it easier to read as `...key = value`.  E.g., `bar.foo.MagicHeaders = true` to set `MagicHeaders`, rather than `MagicHeaders.foo.bar = true`.
+> Rationale:
+> - Restricting bare keys to those in the specification means the standard set of keys will not grow to include keys that we effectively have to support in all plugins because they are widely used (“Hyrum’s Law”).  [XKCD](https://xkcd.com/1172/)
+> - Permitting reverse-DNS keys means that users can name their own keys using their own domain names and not collide with other users' keys.
+> - Requiring three components in reverse-DNS keys increases the odds that people will use real domain names and thereby reduces the chance of collision.
+> - Using reverse DNS (rather than forward) puts the most relevant information is just before the `=`, making it easier to read as `...key = value`.  E.g., `bar.foo.MagicHeaders = true` to set `MagicHeaders`, rather than `MagicHeaders.foo.bar = true`.
 
-## Path to standardization
+### Path to standardization
 
 Cores shall store a map from reverse-DNS keys to bare keys.  When a property is accepted into the specification, the map will be updated.  That way a new property can start out as a reverse-DNS key and, when ready, be migrated to the specification without breaking existing uses of the reverse-DNS key.
 
-## Specifying the type of a key
+### Specifying the type of a key
 
 A key may be of the form `'${type}::${value}'` (split at the first `::`).  The default `type` is `glob`.  
 
 To specify a glob that includes a `::`, use `glob::` expressly, e.g., `['glob::*::txt']` to match all `*::txt` files.
 
+### Key categories
+
+Each key shall either be a "team" key or a "personal" key.  "Team" keys may affect the contents of the source-code repository containing a ToolConfig file.  "Personal" keys MUST NOT affect those contents.
+
+Reverse-DNS keys MUST start with `t.` for team or `p.` for personal.
+
+Personal fallback files (e.g., `~/.config/toolconfig`) override personal keys, but not team keys.
+
+> Question: Are "team" and "personal" the right names?  Other options include:
+> * "Team": repo, shared, persistent
+> * "Personal": user, private, transitory, local
+>
+> )
+> 
+> Note: "personal fallback files" are not currently specified in this draft :) but #236 makes me think they would be worth supporting if we can.  I think the team/personal distinction might make that possible.
+> * For team keys, the file in the repo wins.  Keys from a personal fallback file are only added if they are not specified in the toolconfig files for a particular glob.
+> * For personal keys, the personal fallback wins.  Keys from the personal fallback file are added after the toolconfig files are checked, and override any values from those files.
+> 
+> That way you can still have consistency on disk of things like line ending, but people can pick their own editor themes and the like.
+
 ## Project-wide settings
 
-`pyproject.toml` files permit storing project-wide settings.  However, they do not have a unified way of representing per-file settings.  Toolconfig could additionally permit storing per-project settings.  This would theoretically permit using toolconfig as the sole config file type in a project.  One way this could work is:
+Toolconfig could additionally permit storing per-project settings.  This would theoretically permit using toolconfig as the sole config file type in a project.  One way this could work is:
 
 * Reserve the top level for keys relating to toolconfig itself
   * Because that way "how do I understand this file?" is clearly separate from "what is in this file?".
@@ -141,35 +185,7 @@ Example:
 profile = "black"
 ```
 
-TBD: whether/how to standardize keys in the project-wide namespace.  Same rules as for other keys?
-
-## Error reporting
-
-A core can return, at the top level, a key called `errors` that has as its value a list of strings to be reported to the user.  Those strings must be presented to the user.  Each string should (but is not absolutely required to) reference a specific toolconfig file/line so the user knows what needs to be fixed.
-
-Open question: would cores still report the properties they could even in the presence of an error, or would returning `errors` be mutually exclusive with returning values?  I am inclined towards the latter for simplicity, but there may be valid reasons to choose the former.
-
-## Key categories
-
-Each key shall either be a "team" key or a "personal" key.  "Team" keys may affect the contents of the source-code repository containing a ToolConfig file.  "Personal" keys MUST NOT affect those contents.
-
-Reverse-DNS keys MUST start with `t.` for team or `p.` for personal.
-
-Personal fallback files (e.g., `~/.config/toolconfig`) override personal keys, but not team keys.
-
----
-
-(Alternative names:
-* "Team": repo, shared, persistent
-* "Personal": user, private, transitory
-
-)
-
-Note: "personal fallback files" are not currently specified in this draft :) but #236 makes me think they would be worth supporting if we can.  I think the team/personal distinction might make that possible.
-* For team keys, the file in the repo wins.  Keys from a personal fallback file are only added if they are not specified in the toolconfig files for a particular glob.
-* For personal keys, the personal fallback wins.  Keys from the personal fallback file are added after the toolconfig files are checked, and override any values from those files.
-
-That way you can still have consistency on disk of things like line ending, but people can pick their own editor themes and the like.
+> TBD: whether/how to standardize keys in the project-wide namespace.  Same rules as for other keys?
 
 # Some pros and cons
 
