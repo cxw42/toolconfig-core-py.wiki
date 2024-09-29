@@ -65,19 +65,56 @@ A core takes filename(s) and returns a TOML file with any or all of:
 - Non-file-specific settings
 - File-specific settings
 
-### Error reporting
+### Processing information
+
+Any key/value pairs at the top level of the returned TOML file relate to toolconfig itself.  Those pairs are called "processing information".
+
+> Rationale: that way "how do I understand this file?" is clearly separate from "what is in this file?".
+
+> Question: What does a plugin do when it receives a processing-information pair it does not understand?
+
+#### Error reporting
 
 A core can return, at the top level, a key called `errors` that has as its value a list of strings to be reported to the user.  Those strings must be presented to the user.  Each string should (but is not absolutely required to) reference a specific toolconfig file/line so the user knows what needs to be fixed.
 
 > Question: would cores still report the properties they could even in the presence of an error, or would returning `errors` be mutually exclusive with returning values?  I am inclined towards the latter for simplicity, but there may be valid reasons to choose the former.
 
+### Non-file-specific settings
+
+A core can return a table called `project::`, under which are settings not specific to a particular file.
+
+### File-specific setttings
+
+A core returns a table for each filename processed.  The name of the table is the path to the file, exactly as given on the command line.
+The contents of the table are the Toolconfig settings for that file.
+
+A file-specific setting for a property overrides a non-file-specific setting for that property.
+
 ## File handling
 
-### Cores shall use toolconfig files in preference to editorconfig files
+### Basics
 
 "Config files" are `.editorconfig` and `.toolconfig.toml`.
 
 *Note:* Unlike for `.editorconfig` files, no alternative config-file names are allowed for `.toolconfig.toml` files.
+
+### Toolconfig files shall be valid TOML
+
+> Rationale:
+> - TOML is by design the closest major format to our current INI-like format.
+> - We don’t need to write TOML parsers!
+> - The TOML [literal string](https://toml.io/en/v1.0.0#string) type can store, without escaping, all our current globs.
+> - TOML supports values having multiline strings (requested in [#481](https://github.com/editorconfig/editorconfig/issues/481)), typed data, and structured data.
+
+### Finding the project root
+
+The project root is the deepest directory above the file of interest in which:
+* There is a `.toolconfig.toml` with `root=true`, or
+* There is no `.toolconfig.toml`, there is a `.editorconfig`, and the `.editorconfig` has `root=true`.
+
+This means that if there is any `.toolconfig.toml` file in a directory, a `root` setting in a `.editorconfig` file in that directory will be ignored.
+
+### Cores shall use toolconfig files in preference to editorconfig files
 
 While looking for config files, cores shall:
 * use the `.toolconfig.toml` file in a directory if present; otherwise
@@ -88,24 +125,6 @@ While looking for config files, cores shall:
 > - Projects that only need `.editorconfig` settings can continue using `.editorconfig` unchanged.
 > - This permits a gradual transition from editorconfig to toolconfig files.
 
-### Finding the project root
-
-The project root is the deepest directory above the file of interest in which:
-* There is a `.toolconfig.toml` with `root=true`, or
-* There is no `.toolconfig.toml`, there is a `.editorconfig`, and the `.editorconfig` has `root=true`.
-
-This means that if there is any `.toolconfig.toml` file in a directory, a `root` setting in a `.editorconfig` file in that directory will be ignored.
-
-> Question: Would semantic features be more useful than discrete versions?
-
-### Toolconfig files shall be valid TOML
-
-Rationale:
-- TOML is by design the closest major format to our current INI-like format.
-- We don’t need to write TOML parsers!
-- The TOML [literal string](https://toml.io/en/v1.0.0#string) type can store, without escaping, all our current globs.
-- TOML supports values having multiline strings (requested in [#481](https://github.com/editorconfig/editorconfig/issues/481)), typed data, and structured data.
-
 ### Toolconfig files shall start with EditorConfig semantics, and shall support format versioning
 
 EditorConfig semantics are well understood.  They aren’t broken, so let’s not fix them!  The first version of the toolconfig spec will use the EditorConfig semantics for file lookup, globs, and `root`.
@@ -115,6 +134,8 @@ To leave room for growth, a core shall process a `.toolconfig.toml` file using t
 A `toolconfig_version` is only valid when given alongside `root=true`.  When processing a file, the core first looks for a `root=true` file and gets the version from that file (version 1 if no `toolconfig_version` is specified).  That way the toolconfig version can affect the lookup of files below the root file.
 
 Cores shall reject `.toolconfig.toml` files having `version` values those cores do not recognize.
+
+> Question: Would semantic features be more useful than discrete versions?
 
 #### Versioning details
 
@@ -174,15 +195,11 @@ Personal fallback files (e.g., `~/.config/toolconfig`) override personal keys, b
 
 ## Project-wide settings
 
-Toolconfig could additionally permit storing per-project settings.  This would theoretically permit using toolconfig as the sole config file type in a project.  One way this could work is:
-
-* Reserve the top level for keys relating to toolconfig itself
-  * Because that way "how do I understand this file?" is clearly separate from "what is in this file?".
-* Put project-wide settings under type `project`.
+Project-wide settings are under table `project::`.  
 
 Example:
 ```toml
-['project::tool'.isort]
+['project::'.tool.isort]
 profile = "black"
 ```
 
