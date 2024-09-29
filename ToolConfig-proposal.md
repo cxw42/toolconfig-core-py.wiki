@@ -17,11 +17,11 @@ This is a **discussion draft** of a possible future for the EditorConfig project
 
 # Proposed solution
 
-A new `.toolconfig.toml` file, standardized by the EditorConfig organization, that can be used instead of `.editorconfig` for “advanced mode”.
+A new `.toolconfig.toml` file, standardized by the EditorConfig organization, that can be used instead of `.editorconfig` for use cases beyond the scope of `.editorconfig` files.
 
 ## Summary
-- Cores shall recognize `.toolconfig.toml` (“toolconfig”) files **edit** in preference to `.editorconfig` files.
-- Toolconfig files shall be valid [TOML](https://toml.io/en/v1.0.0).
+- Cores shall recognize `.toolconfig.toml` (“toolconfig”) files in preference to `.editorconfig` files.
+- Toolconfig files shall be valid [TOML 1.0.0](https://toml.io/en/v1.0.0).
 - Toolconfig files shall initially use the same `root=true`, section-name, and lookup semantics as EditorConfig files.
 - Toolconfig files shall support format versioning.
 - Cores shall _ignore_ all keys in a toolconfig file except:
@@ -47,11 +47,11 @@ io.github.dotnet.roslyn.msbuild_property.PropWithNewLine = '''
 this
 is 
 a
-valid = property
+valid = property value
 '''
 ```
 
-## Details: Cores shall use toolconfig files in preference to editorconfig files
+## Cores shall use toolconfig files in preference to editorconfig files
 
 "Config files" are `.editorconfig` and `.toolconfig.toml`.  
 
@@ -76,7 +76,7 @@ This means that if there is any `.toolconfig.toml` file in a directory, a `root`
 
 > Question: Would semantic features be more useful than discrete versions?
 
-## Details: Toolconfig files shall be valid TOML
+## Toolconfig files shall be valid TOML
 
 Rationale:
 - TOML is by design the closest major format to our current INI-like format.
@@ -84,13 +84,13 @@ Rationale:
 - The TOML [literal string](https://toml.io/en/v1.0.0#string) type can store, without escaping, all our current globs.
 - TOML supports values having multiline strings (requested in #481), typed data, and structured data.
 
-## Details: Toolconfig files shall start with EditorConfig semantics, and shall support format versioning
+## Toolconfig files shall start with EditorConfig semantics, and shall support format versioning
 
 EditorConfig semantics are well understood.  They aren’t broken, so let’s not fix them!  The first version of the toolconfig spec will use the EditorConfig semantics for file lookup, globs, and `root`.
 
 To leave room for growth, a core shall process a `.toolconfig.toml` file using the `toolconfig_version` given in the preamble of the file, or a default version number (the earliest) if no `toolconfig_version`  is given.  This way we can expand the semantics over time, e.g., for #236, without breaking existing projects.
 
-**Edit** a `toolconfig_version` is only valid when given alongside `root=true`.  When processing a file, the core first looks for a `root=true` file and gets the version from that file (version 1 if no `toolconfig_version` is specified).  That way the toolconfig version can affect the lookup of files below the root file.
+A `toolconfig_version` is only valid when given alongside `root=true`.  When processing a file, the core first looks for a `root=true` file and gets the version from that file (version 1 if no `toolconfig_version` is specified).  That way the toolconfig version can affect the lookup of files below the root file.
 
 Cores shall reject `.toolconfig.toml` files having `version` values those cores do not recognize.
 
@@ -103,7 +103,7 @@ Cores shall reject `.toolconfig.toml` files having `version` values those cores 
 
 In this way, a `toolconfig_version` is analogous to a `MAJOR` version in [semver 2.0.0](https://semver.org/).
 
-## Details: Cores shall ignore keys except those meeting the criteria
+## Cores shall ignore keys except those meeting the criteria
 
 This is a major change from EditorConfig files.  Cores shall accept keys that:
 - are defined in the specification (bare keys); or
@@ -117,7 +117,7 @@ Rationale:
 - Requiring three components in reverse-DNS keys increases the odds that people will use real domain names and thereby reduces the chance of collision.
 - Using reverse DNS (rather than forward) puts the most relevant information is just before the `=`, making it easier to read as `...key = value`.  E.g., `bar.foo.MagicHeaders = true` to set `MagicHeaders`, rather than `MagicHeaders.foo.bar = true`.
 
-## Details: Path to standardization
+## Path to standardization
 
 Cores shall store a map from reverse-DNS keys to bare keys.  When a property is accepted into the specification, the map will be updated.  That way a new property can start out as a reverse-DNS key and, when ready, be migrated to the specification without breaking existing uses of the reverse-DNS key.
 
@@ -127,7 +127,7 @@ A key may be of the form `'${type}::${value}'` (split at the first `::`).  The d
 
 To specify a glob that includes a `::`, use `glob::` expressly, e.g., `['glob::*::txt']` to match all `*::txt` files.
 
-## Details: Project-wide settings
+## Project-wide settings
 
 `pyproject.toml` files permit storing project-wide settings.  However, they do not have a unified way of representing per-file settings.  Toolconfig could additionally permit storing per-project settings.  This would theoretically permit using toolconfig as the sole config file type in a project.  One way this could work is:
 
@@ -144,7 +144,8 @@ profile = "black"
 TBD: whether/how to standardize keys in the project-wide namespace.  Same rules as for other keys?
 
 ## Error reporting
-A core can return, **edit** at the top level, a key called `errors` that has as its value a list of strings to be reported to the user.  Those strings must be presented to the user.  Each string should (but is not absolutely required to) reference a specific toolconfig file/line so the user knows what needs to be fixed.
+
+A core can return, at the top level, a key called `errors` that has as its value a list of strings to be reported to the user.  Those strings must be presented to the user.  Each string should (but is not absolutely required to) reference a specific toolconfig file/line so the user knows what needs to be fixed.
 
 Open question: would cores still report the properties they could even in the presence of an error, or would returning `errors` be mutually exclusive with returning values?  I am inclined towards the latter for simplicity, but there may be valid reasons to choose the former.
 
